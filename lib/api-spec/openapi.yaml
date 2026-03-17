@@ -1,0 +1,964 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: CampusLink College Events Platform API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: colleges
+    description: College management
+  - name: events
+    description: Event management
+  - name: registrations
+    description: Event registrations
+  - name: users
+    description: User management
+  - name: admin
+    description: Super admin operations
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # Auth
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/verify-email:
+    post:
+      operationId: verifyEmail
+      tags: [auth]
+      summary: Verify student email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailBody"
+      responses:
+        "200":
+          description: Email verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # College management
+  /colleges:
+    get:
+      operationId: listColleges
+      tags: [colleges]
+      summary: List approved colleges
+      responses:
+        "200":
+          description: List of approved colleges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/College"
+
+  /colleges/all:
+    get:
+      operationId: listAllColleges
+      tags: [colleges]
+      summary: List all colleges (super admin)
+      responses:
+        "200":
+          description: All colleges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/College"
+
+  /colleges/{id}:
+    get:
+      operationId: getCollege
+      tags: [colleges]
+      summary: Get college by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: College
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/College"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /colleges/{id}/approve:
+    post:
+      operationId: approveCollege
+      tags: [colleges]
+      summary: Approve college (super admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: College approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/College"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /colleges/{id}/reject:
+    post:
+      operationId: rejectCollege
+      tags: [colleges]
+      summary: Reject college (super admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: College rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/College"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /colleges/{id}/suspend:
+    post:
+      operationId: suspendCollege
+      tags: [colleges]
+      summary: Suspend college (super admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: College suspended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/College"
+
+  # Student registration
+  /students/register:
+    post:
+      operationId: registerStudent
+      tags: [users]
+      summary: Register a student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterStudentBody"
+      responses:
+        "201":
+          description: Student registered, verification email sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Admin registration
+  /admins/register:
+    post:
+      operationId: registerAdmin
+      tags: [users]
+      summary: Register a college admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterAdminBody"
+      responses:
+        "201":
+          description: Admin registration submitted for super admin approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: College already has an admin or email taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Events
+  /events:
+    get:
+      operationId: listEvents
+      tags: [events]
+      summary: List events (with optional filters)
+      parameters:
+        - name: collegeId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: category
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: date
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: upcoming
+          in: query
+          schema:
+            type: ["boolean", "null"]
+      responses:
+        "200":
+          description: List of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Event"
+
+    post:
+      operationId: createEvent
+      tags: [events]
+      summary: Create event (college admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEventBody"
+      responses:
+        "201":
+          description: Event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /events/{id}:
+    get:
+      operationId: getEvent
+      tags: [events]
+      summary: Get event by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    patch:
+      operationId: updateEvent
+      tags: [events]
+      summary: Update event (college admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEventBody"
+      responses:
+        "200":
+          description: Event updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      operationId: deleteEvent
+      tags: [events]
+      summary: Delete event (college admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Event deleted
+
+  # Event registrations
+  /events/{id}/register:
+    post:
+      operationId: registerForEvent
+      tags: [registrations]
+      summary: Register student for an event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Registration created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventRegistration"
+        "400":
+          description: Already registered or not eligible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /events/{id}/registrations:
+    get:
+      operationId: getEventRegistrations
+      tags: [registrations]
+      summary: Get registrations for an event (college admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of registrations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EventRegistration"
+
+  /registrations/{id}/approve:
+    post:
+      operationId: approveRegistration
+      tags: [registrations]
+      summary: Approve student registration (college admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Registration approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventRegistration"
+
+  /registrations/{id}/reject:
+    post:
+      operationId: rejectRegistration
+      tags: [registrations]
+      summary: Reject student registration (college admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Registration rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventRegistration"
+
+  /students/my-registrations:
+    get:
+      operationId: getMyRegistrations
+      tags: [registrations]
+      summary: Get current student's registrations
+      responses:
+        "200":
+          description: Student's event registrations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EventRegistration"
+
+  # Admin-specific
+  /admin/pending-admins:
+    get:
+      operationId: getPendingAdmins
+      tags: [admin]
+      summary: Get pending college admin requests (super admin)
+      responses:
+        "200":
+          description: Pending admin accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /admin/users:
+    get:
+      operationId: getAllUsers
+      tags: [admin]
+      summary: Get all users (super admin)
+      responses:
+        "200":
+          description: All users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /admin/stats:
+    get:
+      operationId: getPlatformStats
+      tags: [admin]
+      summary: Get platform statistics (super admin)
+      responses:
+        "200":
+          description: Platform stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformStats"
+
+  /admin/users/{id}/approve:
+    post:
+      operationId: approveAdmin
+      tags: [admin]
+      summary: Approve a college admin (super admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Admin approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /admin/users/{id}/reject:
+    post:
+      operationId: rejectAdmin
+      tags: [admin]
+      summary: Reject a college admin (super admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Admin rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /admin/users/{id}/suspend:
+    post:
+      operationId: suspendUser
+      tags: [admin]
+      summary: Suspend a user (super admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User suspended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [student, college_admin, super_admin]
+      required:
+        - email
+        - password
+        - role
+
+    VerifyEmailBody:
+      type: object
+      properties:
+        token:
+          type: string
+      required:
+        - token
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        message:
+          type: string
+      required:
+        - user
+        - message
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [student, college_admin, super_admin]
+        status:
+          type: string
+          enum: [pending_verification, pending_approval, active, rejected, suspended]
+        collegeId:
+          type: ["integer", "null"]
+        collegeName:
+          type: ["string", "null"]
+        contactNumber:
+          type: ["string", "null"]
+        designation:
+          type: ["string", "null"]
+        collegeIdNumber:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - fullName
+        - email
+        - role
+        - status
+        - createdAt
+
+    College:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, rejected, suspended]
+        adminId:
+          type: ["integer", "null"]
+        adminName:
+          type: ["string", "null"]
+        adminEmail:
+          type: ["string", "null"]
+        eventCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - status
+        - eventCount
+        - createdAt
+
+    Event:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        date:
+          type: string
+        time:
+          type: ["string", "null"]
+        venue:
+          type: string
+        capacity:
+          type: ["integer", "null"]
+        collegeId:
+          type: integer
+        collegeName:
+          type: string
+        registrationCount:
+          type: integer
+        status:
+          type: string
+          enum: [upcoming, ongoing, past, cancelled]
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - description
+        - category
+        - date
+        - venue
+        - collegeId
+        - collegeName
+        - registrationCount
+        - status
+        - createdAt
+
+    CreateEventBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        date:
+          type: string
+        time:
+          type: ["string", "null"]
+        venue:
+          type: string
+        capacity:
+          type: ["integer", "null"]
+      required:
+        - title
+        - description
+        - category
+        - date
+        - venue
+
+    UpdateEventBody:
+      type: object
+      properties:
+        title:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        category:
+          type: ["string", "null"]
+        date:
+          type: ["string", "null"]
+        time:
+          type: ["string", "null"]
+        venue:
+          type: ["string", "null"]
+        capacity:
+          type: ["integer", "null"]
+        status:
+          type: ["string", "null"]
+
+    EventRegistration:
+      type: object
+      properties:
+        id:
+          type: integer
+        eventId:
+          type: integer
+        eventTitle:
+          type: string
+        eventDate:
+          type: string
+        eventVenue:
+          type: string
+        eventCollegeName:
+          type: string
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        studentEmail:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        createdAt:
+          type: string
+      required:
+        - id
+        - eventId
+        - eventTitle
+        - eventDate
+        - eventVenue
+        - eventCollegeName
+        - studentId
+        - studentName
+        - studentEmail
+        - status
+        - createdAt
+
+    RegisterStudentBody:
+      type: object
+      properties:
+        fullName:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        contactNumber:
+          type: string
+        collegeId:
+          type: integer
+        collegeIdNumber:
+          type: string
+      required:
+        - fullName
+        - email
+        - password
+        - contactNumber
+        - collegeId
+        - collegeIdNumber
+
+    RegisterAdminBody:
+      type: object
+      properties:
+        fullName:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        collegeName:
+          type: string
+        contactNumber:
+          type: string
+        designation:
+          type: ["string", "null"]
+      required:
+        - fullName
+        - email
+        - password
+        - collegeName
+        - contactNumber
+
+    PlatformStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        totalStudents:
+          type: integer
+        totalAdmins:
+          type: integer
+        totalColleges:
+          type: integer
+        totalEvents:
+          type: integer
+        totalRegistrations:
+          type: integer
+        pendingCollegeApprovals:
+          type: integer
+        pendingAdminApprovals:
+          type: integer
+      required:
+        - totalUsers
+        - totalStudents
+        - totalAdmins
+        - totalColleges
+        - totalEvents
+        - totalRegistrations
+        - pendingCollegeApprovals
+        - pendingAdminApprovals
